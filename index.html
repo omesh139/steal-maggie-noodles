@@ -58,7 +58,7 @@ footer{color:#71809e;padding:10px 12px 20px}
 <aside class="side">
 <section class="panel"><h2>🎯 THE HEIST</h2><p>Steal packets from the rival Maggi shop, then bring them back to the green delivery pad beside your own shop. Press <b>E / ACTION</b> on the pad to complete deliveries and earn cash.</p><p><b>Loot value:</b> ₹25 per packet before upgrades.</p></section>
 <section class="panel"><h2>🛒 UPGRADES</h2><div class="line"><span>Carry capacity +1</span><button id="carryBuy">₹80</button></div><div class="line"><span>Loot value boost</span><button id="incomeBuy">₹120</button></div><div class="line"><span>Movement speed</span><button id="speedBuy">₹100</button></div></section>
-<section class="panel"><h2>🎮 CONTROLS & TIPS</h2><p><b>PC:</b> WASD / arrow keys to move, E to steal.</p><p><b>Mobile:</b> use the directional pad and ACTION button.</p><p>Follow the paved roads to the rival shop, steal packets, then return to the green delivery pad beside your shop. Press E / ACTION to deliver. If caught, <b class="danger">you lose your cash and carried packets!</b> If caught, <b class="danger">you lose your cash and carried packets!</b></p></section>
+<section class="panel"><h2>🎮 CONTROLS & TIPS</h2><p><b>PC:</b> WASD / arrow keys to move, E to interact. Drag the game to rotate the camera; scroll to zoom.</p><p><b>Mobile:</b> use the directional pad and ACTION button. Drag the open game view to rotate the camera.</p><p>Follow the paved roads to the rival shop, steal packets, then return to the green delivery pad beside your shop. Press E / ACTION to deliver. If caught, <b class="danger">you lose your cash and carried packets!</b> If caught, <b class="danger">you lose your cash and carried packets!</b></p></section>
 <section class="panel"><h2>🌟 REBIRTH</h2><p>Reset your progress for a permanent income multiplier.</p><p>Requirement: ₹<b id="need">1500</b></p><button class="action secondary" id="rebirthBtn">Rebirth</button><p id="mult">Permanent loot value multiplier: x1.0</p></section>
 </aside><button class="drawer-toggle" id="drawerToggle" aria-label="Toggle game menu">›</button></main><footer>Fan-made fictional browser game • No real-money purchases • Three-dimensional mode powered by Three.js</footer>
 <script type="module">
@@ -66,7 +66,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 (()=>{
 const $=id=>document.getElementById(id),stage=$('stage');let mode=null,started=false,cash=0,stored=0,carry=0,capacity=3,rebirth=0,income=0,speed=0,carryCost=80,incomeCost=120,speedCost=100,seconds=0;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db9d2);scene.fog=new THREE.Fog(0x9db9d2,65,125);
-const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,23,29);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100);
+let cameraYaw=0,cameraPitch=.67,cameraDistance=37,cameraDragging=false,lastPointerX=0,lastPointerY=0;
+camera.position.set(0,23,29);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x52704a,2));const sun=new THREE.DirectionalLight(0xfff1d0,2.4);sun.position.set(-8,16,9);sun.castShadow=false;scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -124,6 +126,14 @@ function caught(){cash=0;carry=0;capacity=3;income=0;speed=0;carryCost=80;income
 function interact(){if(!started)return;const p=player.position;const atPad=Math.hypot(p.x+25,p.z-25)<3.6;const atRival=Math.hypot(p.x-24,p.z+16)<5.2;if(atPad){if(carry>0){const haul=carry;const reward=haul*25*(1+income*.25)*(1+rebirth*.5);cash+=reward;stored+=haul;carry=0;say('Delivery complete! '+haul+' packets delivered. +₹'+Math.floor(reward));}else say('Delivery pad is ready. Steal Maggi packets from the rival shop first!');}else if(atRival){if(carry>=capacity)say('Your bag is full! Return to your delivery pad.');else{carry++;say('You stole a Maggi packet! '+carry+'/'+capacity+' — take it to your delivery pad!')}}else say('Steal from the rival shop, then return to the green delivery pad beside your shop.');updateUI()}
 function clampPlayer(){player.position.x=THREE.MathUtils.clamp(player.position.x,-47,47);player.position.z=THREE.MathUtils.clamp(player.position.z,-37,37);for(const o of obstacles){if(Math.abs(player.position.x-o.x)<o.w/2+.65&&Math.abs(player.position.z-o.z)<o.d/2+.65){const dx=player.position.x-o.x,dz=player.position.z-o.z;if(Math.abs(dx)>Math.abs(dz))player.position.x=o.x+Math.sign(dx)*(o.w/2+.68);else player.position.z=o.z+Math.sign(dz)*(o.d/2+.68)}}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+// Drag the game view to orbit the camera; use the mouse wheel or a two-finger-free scroll to zoom.
+renderer.domElement.style.cursor='grab';
+renderer.domElement.addEventListener('pointerdown',e=>{cameraDragging=true;lastPointerX=e.clientX;lastPointerY=e.clientY;renderer.domElement.style.cursor='grabbing';renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(!cameraDragging)return;const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;cameraYaw-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.22,1.28);});
+function stopCameraDrag(e){if(!cameraDragging)return;cameraDragging=false;renderer.domElement.style.cursor='grab';if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId);}
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);
+renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.025,13,52);},{passive:false});
 function loop(){requestAnimationFrame(loop);if(started){const dir=new THREE.Vector3((held.right?1:0)-(held.left?1:0),0,(held.down?1:0)-(held.up?1:0));if(mode==='pc'){if(keys.has('d')||keys.has('arrowright'))dir.x+=1;if(keys.has('a')||keys.has('arrowleft'))dir.x-=1;if(keys.has('s')||keys.has('arrowdown'))dir.z+=1;if(keys.has('w')||keys.has('arrowup'))dir.z-=1}if(dir.lengthSq()){dir.normalize();player.position.addScaledVector(dir,.105+speed*.025);player.rotation.y=Math.atan2(dir.x,dir.z)}clampPlayer();
 const d=distance(player.position,guard.position);const nearRival=Math.hypot(player.position.x-24,player.position.z+16)<10;if(nearRival&&d<9)alert=Math.min(1,alert+.018);else alert=Math.max(0,alert-.012);
 const target=alert>.15?player.position:new THREE.Vector3(23+Math.sin(seconds*.65)*2.8,0,-10+Math.cos(seconds*.45)*1.7);const chase=target.clone().sub(guard.position);chase.y=0;if(chase.length()>0.12){chase.normalize();guard.position.addScaledVector(chase,alert>.15?.075:.027);guard.rotation.y=Math.atan2(chase.x,chase.z)}
@@ -131,7 +141,15 @@ if(d<1.25)caught();
 // Packets only count as delivered when the player reaches the green delivery pad and interacts.
 seconds+=.016;
 if(actionQueued){actionQueued=false;interact()}
-camera.position.x+=(player.position.x-camera.position.x)*.035;camera.position.z+=(player.position.z+22-camera.position.z)*.035;camera.lookAt(player.position.x,0,player.position.z);
+const targetY=.7;
+const horizontal=Math.cos(cameraPitch)*cameraDistance;
+const desiredX=player.position.x+Math.sin(cameraYaw)*horizontal;
+const desiredY=targetY+Math.sin(cameraPitch)*cameraDistance;
+const desiredZ=player.position.z+Math.cos(cameraYaw)*horizontal;
+camera.position.x+=(desiredX-camera.position.x)*.12;
+camera.position.y+=(desiredY-camera.position.y)*.12;
+camera.position.z+=(desiredZ-camera.position.z)*.12;
+camera.lookAt(player.position.x,targetY,player.position.z);
 $('objective').textContent=alert>.5?'🚨 SHOPKEEPER ALERT — ESCAPE!':(carry>0?'Return to your green delivery pad!':'Find the rival shop • Steal packets • Deliver!');
 }renderer.render(scene,camera)}const keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e'&&!e.repeat)actionQueued=true});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function toggleDrawer(){const closed=document.querySelector('main').classList.toggle('drawer-closed');$('drawerToggle').textContent=closed?'‹':'›';$('drawerTopBtn').textContent=closed?'☰ Show menu':'☰ Hide menu';setTimeout(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()},280)}
