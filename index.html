@@ -67,14 +67,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $=id=>document.getElementById(id),stage=$('stage');let mode=null,started=false,cash=0,stored=0,carry=0,capacity=3,rebirth=0,income=0,speed=0,carryCost=80,incomeCost=120,speedCost=100,seconds=0;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db9d2);scene.fog=new THREE.Fog(0x9db9d2,65,125);
 const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,23,29);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x52704a,2));const sun=new THREE.DirectionalLight(0xfff1d0,2.4);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.bias=-0.00025;scene.add(sun);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x52704a,2));const sun=new THREE.DirectionalLight(0xfff1d0,2.4);sun.position.set(-8,16,9);sun.castShadow=false;scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const green=mat(0x54b99a),darkGreen=mat(0x347d70),yellow=mat(0xffc857),red=mat(0xe66b78),cream=mat(0xfff0d2),blue=mat(0x536ee8),skin=mat(0xffc49c),black=mat(0x282b35),white=mat(0xffffff),metal=mat(0x858d9a),pink=mat(0xf18c8c);
-function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-function cylinder(r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+function cylinder(r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),m);o.position.set(x,y,z);scene.add(o);return o}
 box(100,.3,80,mat(0x667b72),0,-.25,0);
-for(let i=-48;i<=48;i+=3)for(let j=-38;j<=38;j+=3)box(.035,.012,.035,mat(0x81968c),i,.0,j);
+// Removed thousands of tiny ground markers to keep the town lightweight.
 function stall(x,z,color,label){box(5,.35,3.8,black,x,.25,z);box(5,.35,3.8,color,x,2.5,z);for(const dx of [-2.2,2.2]){box(.22,2.4, .22,black,x+dx,1.25,z-1.55);box(.22,2.4,.22,black,x+dx,1.25,z+1.55)}box(5.2,.25,3.9,yellow,x,3.75,z);box(4.3,.6,.12,cream,x,3.1,z-1.7);const sign=makeText(label);sign.position.set(x,3.13,z-1.61);scene.add(sign);box(4.3,.15,1.1,black,x,.9,z+2.1)}
 function makeText(t){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#33271c';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.fillText(t,256,65);const tex=new THREE.CanvasTexture(canvas);return new THREE.Mesh(new THREE.PlaneGeometry(4.2,.8),new THREE.MeshBasicMaterial({map:tex,transparent:true}))}
 stall(24,-16,red,'RIVAL MAGGI SHOP');
@@ -83,11 +83,11 @@ stall(-35,14,blue,'YOUR MAGGI SHOP');
 const deliveryPad=box(4,.22,4,mat(0x20c878),-25,.13,25);
 const padBorder=box(4.35,.12,4.35,mat(0x9af5bd),-25,.08,25);
 padBorder.material.transparent=true;padBorder.material.opacity=.55;
-const padGlow=new THREE.PointLight(0x36f59b,1.7,9);padGlow.position.set(-25,1.8,25);scene.add(padGlow);
+const padGlow=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0x9af5bd}));padGlow.position.set(-25,1.2,25);scene.add(padGlow);
 const padLabel=makeText('DELIVERY PAD');padLabel.position.set(-25,1.25,22.85);padLabel.scale.set(.9,.9,1);scene.add(padLabel);
 for(let i=0;i<3;i++){const marker=box(.18,.05,.55,cream,-26.2+i*1.2,.28,25);marker.rotation.y=Math.PI/2;}
 // Your shop is the delivery base; the rival shop is where you steal stock.
-function person(color,x,z,scale=1){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.42*scale,.55*scale,1.05*scale,12),color);body.position.y=.85*scale;body.castShadow=true;group.add(body);const armGeo=new THREE.CapsuleGeometry(.13*scale,.48*scale,4,8);for(const side of [-1,1]){const arm=new THREE.Mesh(armGeo,skin);arm.position.set(side*.48*scale,.86*scale,.02);arm.rotation.z=side*.28;arm.castShadow=true;group.add(arm);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.16*scale,.55*scale,8),black);leg.position.set(side*.2*scale,.28*scale,0);leg.castShadow=true;group.add(leg)}const head=new THREE.Mesh(new THREE.SphereGeometry(.36*scale,16,12),skin);head.position.y=1.62*scale;head.castShadow=true;group.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.37*scale,12,8,0,Math.PI*2,0,Math.PI/2),black);hair.position.y=1.83*scale;group.add(hair);const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045*scale,8,8),black);eye1.position.set(-.13*scale,1.65*scale,.31*scale);group.add(eye1);const eye2=eye1.clone();eye2.position.x=.13*scale;group.add(eye2);const smile=new THREE.Mesh(new THREE.BoxGeometry(.16*scale,.035*scale,.035*scale),red);smile.position.set(0,1.48*scale,.34*scale);group.add(smile);group.position.set(x,0,z);scene.add(group);return group}
+function person(color,x,z,scale=1){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.42*scale,.55*scale,1.05*scale,8),color);body.position.y=.85*scale;group.add(body);const armGeo=new THREE.CapsuleGeometry(.13*scale,.48*scale,4,8);for(const side of [-1,1]){const arm=new THREE.Mesh(armGeo,skin);arm.position.set(side*.48*scale,.86*scale,.02);arm.rotation.z=side*.28;arm.castShadow=true;group.add(arm);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.16*scale,.55*scale,8),black);leg.position.set(side*.2*scale,.28*scale,0);leg.castShadow=true;group.add(leg)}const head=new THREE.Mesh(new THREE.SphereGeometry(.36*scale,10,8),skin);head.position.y=1.62*scale;group.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.37*scale,12,8,0,Math.PI*2,0,Math.PI/2),black);hair.position.y=1.83*scale;group.add(hair);const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045*scale,8,8),black);eye1.position.set(-.13*scale,1.65*scale,.31*scale);group.add(eye1);const eye2=eye1.clone();eye2.position.x=.13*scale;group.add(eye2);const smile=new THREE.Mesh(new THREE.BoxGeometry(.16*scale,.035*scale,.035*scale),red);smile.position.set(0,1.48*scale,.34*scale);group.add(smile);group.position.set(x,0,z);scene.add(group);return group}
 const player=person(blue,-38,24,.9),guard=person(red,23,-10,1.05);
 const guardStart=new THREE.Vector3(23,0,-10),playerStart=new THREE.Vector3(-38,0,24);let guardTarget=0,alert=0;
 const obstacles=[{x:24,z:-16,w:5,d:3.8},{x:-35,z:14,w:5,d:3.8}];
@@ -96,12 +96,13 @@ const pathMat=mat(0xd7c7a2),tileA=mat(0xe8d8b5),tileB=mat(0xcdbb98),wood=mat(0x8
 box(96,.08,5,pathMat,0,-.02,25);
 box(5,.08,58,pathMat,0,-.01,-4);
 box(34,.08,4,pathMat,17,-.005,-16);
-for(let x=-46;x<48;x+=1.5)for(let z=23.2;z<27.8;z+=1.5)box(1.42,.025,1.42,((Math.round(x*10)+Math.round(z*10))%3===0)?tileA:tileB,x,.045,z);
-for(let z=-31;z<25;z+=1.5)for(let x=-2.2;x<2.3;x+=1.5)box(1.42,.025,1.42,tileB,x,.045,z);
-for(let x=1;x<34;x+=1.5)for(let z=-18;z<-13;z+=1.5)box(1.42,.025,1.42,tileA,x,.045,z);
-function tree(x,z){cylinder(.22,1.8,wood,x,.9,z);const a=new THREE.Mesh(new THREE.SphereGeometry(1.05,9,7),leaf);a.position.set(x,2.35,z);a.castShadow=true;scene.add(a);const b=new THREE.Mesh(new THREE.SphereGeometry(.65,8,6),leafLight);b.position.set(x+.48,2.7,z-.12);b.castShadow=true;scene.add(b);cylinder(.72,.12,wood,x,.08,z)}
+// Simple road surfaces replace dense individual paving tiles.
+box(96,.035,4.7,tileA,0,.035,25);
+box(4.7,.035,58,tileB,0,.04,-4);
+box(34,.035,3.7,tileB,17,.045,-16);
+function tree(x,z){cylinder(.22,1.8,wood,x,.9,z);const a=new THREE.Mesh(new THREE.SphereGeometry(1.05,7,5),leaf);a.position.set(x,2.35,z);scene.add(a);const b=new THREE.Mesh(new THREE.SphereGeometry(.65,6,5),leafLight);b.position.set(x+.48,2.7,z-.12);scene.add(b);cylinder(.72,.12,wood,x,.08,z)}
 function crate(x,z){box(1,.8,1,wood,x,.42,z);for(let k=-1;k<=1;k++)box(.08,.82,.06,yellow,x+k*.34,.42,z+.52);box(1.02,.08,.08,yellow,x,.42,z+.54)}
-function lamp(x,z){cylinder(.09,3.6,black,x,1.8,z);box(.65,.42,.65,yellow,x,3.72,z);const glow=new THREE.PointLight(0xffd27a,.5,5);glow.position.set(x,3.7,z);scene.add(glow)}
+function lamp(x,z){cylinder(.09,3.6,black,x,1.8,z);box(.65,.42,.65,yellow,x,3.72,z);// Decorative lamp uses an emissive shade instead of an extra real-time light.}
 // Expanded town landmarks around the rival shop.
 [[-46,-32],[-46,0],[-46,31],[46,-32],[46,0],[46,31],[-30,-32],[-12,-32],[8,-32],[30,-32],[-30,34],[-8,34],[15,34],[34,34]].forEach(([x,z])=>tree(x,z));
 // Decorative landmarks; the rival Maggi stall remains the only shop objective.
