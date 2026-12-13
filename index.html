@@ -53,7 +53,7 @@ footer{color:#71809e;padding:10px 12px 20px}
 <header><h1>🍜 STEAL <span>MAGGIE</span> NOODLES <small style="font-size:11px;color:#9eabc0">3D</small></h1><div class="stats"><div class="chip">💰 ₹<b id="cash">0</b></div><div class="chip">🥡 <b id="stored">0</b></div><div class="chip">🎒 <b id="carry">0</b>/<b id="cap">3</b></div><div class="chip">⭐ <b id="rebirth">0</b></div></div></header>
 <main><section class="game"><div id="stage"></div><div class="game-tools"><button id="fullscreenBtn">⛶ Fullscreen</button><button id="drawerTopBtn">☰ Menu</button></div><div class="toast" id="objective">Explore the town • Find the rival shop • Steal & escape!</div><div id="msg">Choose your device to begin.</div>
 <div class="touch-ui" id="touchUI"><div class="stick"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button class="interact" id="mobileAction">ACTION<br>E</button></div>
-<div class="overlay" id="start"><div class="modal"><div class="logo">🍜</div><h2>STEAL MAGGIE NOODLES</h2><p>There is only one shop — the rival's. Sneak inside, grab Maggi packets from the counter, and escape before the shopkeeper catches you!</p><p><b>Choose how you're playing</b></p><div class="choices"><button id="pc">🖥️ PC<small>WASD / arrows + E</small></button><button id="mobile">📱 Mobile<small>Touch joystick + Action</small></button></div></div></div>
+<div class="overlay" id="start"><div class="modal"><div class="logo">🍜</div><h2>STEAL MAGGIE NOODLES</h2><p>Explore the expanded town, find the rival Maggi shop, grab packets from its counter, and escape before the shopkeeper catches you!</p><p><b>Choose how you're playing</b></p><div class="choices"><button id="pc">🖥️ PC<small>WASD / arrows + E</small></button><button id="mobile">📱 Mobile<small>Touch joystick + Action</small></button></div></div></div>
 </section>
 <aside class="side">
 <section class="panel"><h2>🎯 THE HEIST</h2><p>Explore the bigger town and find the rival Maggi shop. Press <b>E / ACTION</b> beside its counter to grab packets, then escape far enough to sell your loot.</p><p><b>Loot value:</b> ₹25 per packet before upgrades.</p></section>
@@ -90,10 +90,16 @@ for(let x=-46;x<48;x+=1.5)for(let z=23.2;z<27.8;z+=1.5)box(1.42,.025,1.42,((Math
 function tree(x,z){cylinder(.22,1.8,wood,x,.9,z);const a=new THREE.Mesh(new THREE.SphereGeometry(1.05,9,7),leaf);a.position.set(x,2.35,z);a.castShadow=true;scene.add(a);const b=new THREE.Mesh(new THREE.SphereGeometry(.65,8,6),leafLight);b.position.set(x+.48,2.7,z-.12);b.castShadow=true;scene.add(b);cylinder(.72,.12,wood,x,.08,z)}
 function crate(x,z){box(1,.8,1,wood,x,.42,z);for(let k=-1;k<=1;k++)box(.08,.82,.06,yellow,x+k*.34,.42,z+.52);box(1.02,.08,.08,yellow,x,.42,z+.54)}
 function lamp(x,z){cylinder(.09,3.6,black,x,1.8,z);box(.65,.42,.65,yellow,x,3.72,z);const glow=new THREE.PointLight(0xffd27a,.5,5);glow.position.set(x,3.7,z);scene.add(glow)}
-[[-13,-8],[-13,5],[13,-8],[13,7]].forEach(([x,z])=>tree(x,z));
-crate(5,-1);crate(12,2);
-lamp(5,8);
-for(const x of [7,11]){const pot=cylinder(.42,.55,red,x,.3,8.1);const shrub=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),leafLight);shrub.position.set(x,.75,8.1);shrub.castShadow=true;scene.add(shrub)}
+// Expanded town landmarks around the rival shop.
+[[-46,-32],[-46,0],[-46,31],[46,-32],[46,0],[46,31],[-30,-32],[-12,-32],[8,-32],[30,-32],[-30,34],[-8,34],[15,34],[34,34]].forEach(([x,z])=>tree(x,z));
+// Decorative landmarks; the rival Maggi stall remains the only shop objective.
+function building(x,z,w,d,height,color,roof){box(w,height,d,mat(color),x,height/2,z);box(w+.5,.35,d+.5,mat(roof),x,height+.15,z);box(w*.28,height*.55,.12,mat(0x34445b),x,height*.42,z+d/2+.07);for(let side of [-1,1])box(.12,.9,.12,cream,x+side*w*.32,height*.55,z+d/2+.1)}
+building(-22,-17,10,8,4,0x8b9eaa,0x52647a);building(36,17,9,8,3.5,0xc1a27e,0x76513f);building(-34,2,7,6,3,0x9c8cb5,0x594c78);
+for(const [x,z] of [[-5,-25],[0,-28],[5,-25],[10,-28],[-10,-28]])tree(x,z);
+box(3,.35,.7,wood,-3,.55,-20);box(.12,.9,.12,wood,-4.3,.45,-20);box(.12,.9,.12,wood,-1.7,.45,-20);
+for(const [x,z] of [[-7,-22],[7,-22],[-28,15],[31,29],[38,-3],[-18,30]])crate(x,z);
+for(const [x,z] of [[-35,25],[-18,25],[0,25],[18,25],[35,25],[0,-20],[0,4],[18,-16],[32,-16],[40,10]])lamp(x,z);
+for(const x of [21,27,32]){const pot=cylinder(.42,.55,red,x,.3,-10.5);const shrub=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),leafLight);shrub.position.set(x,.75,-10.5);shrub.castShadow=true;scene.add(shrub)}
 // Decorative noodle packets on the rival counter.
 for(let i=0;i<4;i++){const pack=new THREE.Group();const p=new THREE.Mesh(new THREE.BoxGeometry(.42,.62,.18),i%2?yellow:orange);p.castShadow=true;pack.add(p);const band=new THREE.Mesh(new THREE.BoxGeometry(.43,.12,.19),red);band.position.y=-.1;pack.add(band);pack.position.set(22.8+i*.62,1.25,-16);pack.rotation.y=-.15;scene.add(pack)}
 
@@ -106,8 +112,8 @@ function interact(){if(!started)return;const p=player.position;if(Math.hypot(p.x
 function clampPlayer(){player.position.x=THREE.MathUtils.clamp(player.position.x,-47,47);player.position.z=THREE.MathUtils.clamp(player.position.z,-37,37);for(const o of obstacles){if(Math.abs(player.position.x-o.x)<o.w/2+.65&&Math.abs(player.position.z-o.z)<o.d/2+.65){const dx=player.position.x-o.x,dz=player.position.z-o.z;if(Math.abs(dx)>Math.abs(dz))player.position.x=o.x+Math.sign(dx)*(o.w/2+.68);else player.position.z=o.z+Math.sign(dz)*(o.d/2+.68)}}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
 function loop(){requestAnimationFrame(loop);if(started){const dir=new THREE.Vector3((held.right?1:0)-(held.left?1:0),0,(held.down?1:0)-(held.up?1:0));if(mode==='pc'){if(keys.has('d')||keys.has('arrowright'))dir.x+=1;if(keys.has('a')||keys.has('arrowleft'))dir.x-=1;if(keys.has('s')||keys.has('arrowdown'))dir.z+=1;if(keys.has('w')||keys.has('arrowup'))dir.z-=1}if(dir.lengthSq()){dir.normalize();player.position.addScaledVector(dir,.105+speed*.025);player.rotation.y=Math.atan2(dir.x,dir.z)}clampPlayer();
-const d=distance(player.position,guard.position);const nearRival=Math.hypot(player.position.x-9,player.position.z+5)<7;if(nearRival&&d<9)alert=Math.min(1,alert+.018);else alert=Math.max(0,alert-.012);
-const target=alert>.15?player.position:new THREE.Vector3(8+Math.sin(seconds*.65)*2.8,0,-.2+Math.cos(seconds*.45)*1.7);const chase=target.clone().sub(guard.position);chase.y=0;if(chase.length()>0.12){chase.normalize();guard.position.addScaledVector(chase,alert>.15?.075:.027);guard.rotation.y=Math.atan2(chase.x,chase.z)}
+const d=distance(player.position,guard.position);const nearRival=Math.hypot(player.position.x-24,player.position.z+16)<10;if(nearRival&&d<9)alert=Math.min(1,alert+.018);else alert=Math.max(0,alert-.012);
+const target=alert>.15?player.position:new THREE.Vector3(23+Math.sin(seconds*.65)*2.8,0,-10+Math.cos(seconds*.45)*1.7);const chase=target.clone().sub(guard.position);chase.y=0;if(chase.length()>0.12){chase.normalize();guard.position.addScaledVector(chase,alert>.15?.075:.027);guard.rotation.y=Math.atan2(chase.x,chase.z)}
 if(d<1.25)caught();
 // Cash in automatically after escaping the rival shop with stolen packets.
 if(carry>0&&Math.hypot(player.position.x-24,player.position.z+16)>11){const haul=carry;const reward=haul*25*(1+income*.25)*(1+rebirth*.5);cash+=reward;stored+=haul;carry=0;say('You escaped with '+haul+' Maggi packets! +₹'+Math.floor(reward));updateUI()}
