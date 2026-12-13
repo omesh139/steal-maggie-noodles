@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steal Maggie Noodles 🍜</title>
+<style>
+:root{color-scheme:dark;--yellow:#ffd43b;--panel:#252b3a;--muted:#b9c2d4}
+*{box-sizing:border-box}body{margin:0;background:#171b25;color:#fff;font:15px system-ui,Segoe UI,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 18px;background:#222938;border-bottom:3px solid var(--yellow)}
+h1{font-size:clamp(19px,3vw,27px);margin:0;font-weight:950}h1 span{color:var(--yellow)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#394256;padding:7px 11px;border-radius:30px;font-weight:800;font-size:13px}
+main{max-width:1200px;margin:16px auto;padding:0 12px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px}
+.game{background:var(--panel);border:1px solid #48536a;border-radius:16px;padding:9px;min-width:0}
+canvas{width:100%;height:auto;display:block;border-radius:10px;background:#8dce83;touch-action:none}
+#msg{min-height:34px;color:#ffe58c;font-weight:700;font-size:13px;padding:9px 3px 0}
+aside{display:flex;flex-direction:column;gap:11px}.panel{background:var(--panel);border:1px solid #414b60;border-radius:14px;padding:13px}
+h2{font-size:15px;color:var(--yellow);margin:0 0 8px}.panel p{font-size:12px;line-height:1.5;color:var(--muted);margin:5px 0}
+button{border:0;border-radius:9px;background:var(--yellow);color:#28232a;font-weight:900;padding:9px 11px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}.action{width:100%;margin-top:7px}.secondary{background:#424d63;color:#fff}
+.shopline{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:9px 0;font-size:12px}.shopline button{min-width:82px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.pad button{background:#424d63;color:white;touch-action:none}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+footer{text-align:center;color:#8994aa;font-size:11px;padding:0 12px 18px}
+@media(max-width:850px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side .panel:first-child{grid-column:1/-1}}
+@media(max-width:520px){.side{grid-template-columns:1fr}header{padding:10px}.chip{font-size:11px}}
+</style>
+</head>
+<body>
+<header><h1>🍜 STEAL <span>MAGGIE</span> NOODLES</h1><div class="stats">
+<div class="chip">💰 ₹<b id="cash">0</b></div><div class="chip">📦 Stored: <b id="stored">0</b></div><div class="chip">🎒 Carry: <b id="carry">0</b>/<b id="cap">3</b></div><div class="chip">⭐ Rebirth: <b id="rebirth">0</b></div>
+</div></header>
+<main><section class="game"><canvas id="world" width="960" height="600"></canvas><div id="msg">Move with WASD / arrow keys. Press E to pick up, steal, or deliver noodles.</div><div class="pad"><button data-k="ArrowUp">▲</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div></section>
+<aside class="side">
+<section class="panel"><h2>🏪 YOUR NOODLE SHOP</h2><p>Collect packets from the conveyor or sneak into the rival stall. Deliver them to the green pad. Stored noodles earn cash automatically.</p><button class="action" id="collect">Collect earnings</button></section>
+<section class="panel"><h2>🛒 UPGRADES</h2>
+<div class="shopline"><span>Carry capacity +1</span><button id="carryBuy">₹80</button></div>
+<div class="shopline"><span>Income boost</span><button id="incomeBuy">₹120</button></div>
+<div class="shopline"><span>Speed boost</span><button id="speedBuy">₹100</button></div><p>Upgrades increase your carrying space, passive income, and movement speed.</p></section>
+<section class="panel"><h2>🎮 HOW TO PLAY</h2><p><b>Move:</b> WASD / arrow keys or touch controls.</p><p><b>Interact:</b> E key. Pick up packets, deliver at your green pad, or steal at the rival stall.</p><p><b>Watch out:</b> The rival shopkeeper patrols the stall. If caught, you lose a packet.</p></section>
+<section class="panel"><h2>🌟 REBIRTH</h2><p>Reset your cash, noodles, and upgrades for a permanent income multiplier.</p><p>Requirement: ₹<b id="need">1500</b></p><button class="action secondary" id="rebirthBtn">Rebirth</button><p id="mult">Permanent income multiplier: x1.0</p></section>
+</aside></main>
+<footer>Fan-made fictional mini-game • No real money or purchases • Built for the browser 🍜</footer>
+<script>
+(()=>{
+const c=document.getElementById('world'),g=c.getContext('2d'),$=id=>document.getElementById(id);
+const keys={},touch={};let cash=0,stored=0,carry=0,capacity=3,rebirth=0,income=0,speed=0,carryCost=80,incomeCost=120,speedCost=100,tick=0;
+const player={x:155,y:315,r:15,v:2.7},pad={x:150,y:475},home={x:65,y:220,w:175,h:155},rival={x:755,y:85,w:155,h:145};
+let packets=[],rivalStock=4,guard={x:735,y:280,dir:1};let msg='Move with WASD / arrow keys. Press E to pick up, steal, or deliver noodles.';
+function say(s){msg=s;$('msg').textContent=s}
+function spawn(){packets.push({x:310+Math.random()*360,y:445+Math.random()*50,phase:Math.random()*6})}
+for(let i=0;i<8;i++)spawn();
+function ui(){
+$('cash').textContent=Math.floor(cash);$('stored').textContent=stored;$('carry').textContent=carry;$('cap').textContent=capacity;$('rebirth').textContent=rebirth;
+$('carryBuy').textContent='₹'+carryCost;$('incomeBuy').textContent='₹'+incomeCost;$('speedBuy').textContent='₹'+speedCost;
+$('carryBuy').disabled=cash<carryCost;$('incomeBuy').disabled=cash<incomeCost;$('speedBuy').disabled=cash<speedCost;
+const need=1500*Math.pow(2,rebirth);$('need').textContent=need;$('rebirthBtn').disabled=cash<need;$('mult').textContent='Permanent income multiplier: x'+(1+rebirth*.5).toFixed(1);
+}
+const dist=(x,y)=>Math.hypot(player.x-x,player.y-y);
+function interact(){
+ if(dist(pad.x,pad.y)<58|| (dist(home.x+80,home.y+80)<90)){
+ if(carry){stored+=carry;say('Delivered '+carry+' packet(s)! Your noodles are earning money now.');carry=0}else say('Your shop is ready. Bring packets here to stock it.');
+ }else if(dist(rival.x+75,rival.y+75)<115){
+ if(!rivalStock){say('Rival stall is out of stock. Wait for restock!')}
+ else if(carry>=capacity){say('Your bag is full. Deliver your noodles first.')}
+ else if(dist(guard.x,guard.y)<65){carry=Math.max(0,carry-1);player.x=590;player.y=330;say('The shopkeeper caught you! You dropped a packet.')}
+ else{rivalStock--;carry++;say('You stole a packet from the rival stall! 🥷🍜')}
+ }else{
+ const i=packets.findIndex(p=>dist(p.x,p.y)<40);
+ if(i>=0&&carry<capacity){packets.splice(i,1);carry++;say('Picked up a Maggi packet! '+carry+'/'+capacity)}
+ else if(carry>=capacity)say('Bag full! Deliver your packets at the green pad.')
+ else say('No packet nearby. Check the conveyor belt or raid the rival stall.')
+ }ui();
+}
+function move(){
+ let x=0,y=0;if(keys.ArrowLeft||keys.a||keys.A||touch.ArrowLeft)x--;if(keys.ArrowRight||keys.d||keys.D||touch.ArrowRight)x++;
+ if(keys.ArrowUp||keys.w||keys.W||touch.ArrowUp)y--;if(keys.ArrowDown||keys.s||keys.S||touch.ArrowDown)y++;
+ if(x||y){const n=Math.hypot(x,y);player.x+=x/n*player.v;player.y+=y/n*player.v}
+ player.x=Math.max(20,Math.min(940,player.x));player.y=Math.max(25,Math.min(575,player.y));
+}
+function shop(x,y,w,h,color,title,emoji){
+ g.fillStyle='#0003';g.fillRect(x+7,y+8,w,h);g.fillStyle=color;g.fillRect(x,y,w,h);g.lineWidth=5;g.strokeStyle='#292331';g.strokeRect(x,y,w,h);
+ g.textAlign='center';g.fillStyle='white';g.font='bold 17px system-ui';g.fillText(title,x+w/2,y+28);g.font='44px system-ui';g.fillText(emoji,x+w/2,y+h/2+13);g.font='bold 12px system-ui';g.fillText('PRESS E',x+w/2,y+h-12);
+}
+function draw(){
+ g.clearRect(0,0,960,600);g.fillStyle='#8dce83';g.fillRect(0,0,960,600);
+ for(let y=10;y<600;y+=42)for(let x=10;x<960;x+=48){g.fillStyle=((x+y)/10|0)%2?'#ffffff0b':'#315e2810';g.fillRect(x,y,18,3)}
+ g.fillStyle='#d9c49a';g.fillRect(245,270,440,95);g.fillRect(245,350,90,145);g.fillRect(655,180,75,190);
+ shop(home.x,home.y,home.w,home.h,'#f2c43c','YOUR SHOP','🍜');shop(rival.x,rival.y,rival.w,rival.h,'#df5960','RIVAL STALL','🥡');
+ g.fillStyle='#50545c';g.fillRect(285,430,400,80);g.fillStyle='#858d98';g.fillRect(285,438,400,64);g.strokeStyle='#c3c8cf';g.lineWidth=3;
+ for(let x=300;x<680;x+=28){g.beginPath();g.moveTo(x,440);g.lineTo(x,500);g.stroke()}
+ g.textAlign='center';g.fillStyle='#242936';g.font='bold 14px system-ui';g.fillText('NOODLE CONVEYOR ➜',485,420);
+ g.beginPath();g.arc(pad.x,pad.y,31,0,Math.PI*2);g.fillStyle='#31a966';g.fill();g.lineWidth=4;g.strokeStyle='white';g.stroke();g.fillStyle='white';g.font='bold 11px system-ui';g.fillText('DELIVER',pad.x,pad.y+4);
+ packets.forEach(p=>{g.save();g.translate(p.x,p.y+Math.sin(tick/15+p.phase)*2);g.rotate(-.12);g.fillStyle='#f6c735';g.fillRect(-12,-14,24,28);g.strokeStyle='white';g.lineWidth=2;g.strokeRect(-12,-14,24,28);g.fillStyle='#b52c31';g.font='bold 7px system-ui';g.fillText('MAGGI',0,1);g.restore()});
+ guard.x+=guard.dir*.55;if(guard.x>820||guard.x<685)guard.dir*=-1;g.fillStyle='#493027';g.beginPath();g.arc(guard.x,guard.y,16,0,Math.PI*2);g.fill();g.fillStyle='#ffd3ad';g.beginPath();g.arc(guard.x,guard.y-5,9,0,Math.PI*2);g.fill();g.fillStyle='white';g.font='bold 10px system-ui';g.fillText('SHOPKEEPER',guard.x,guard.y+29);
+ g.fillStyle='#0003';g.beginPath();g.ellipse(player.x,player.y+13,15,6,0,0,Math.PI*2);g.fill();g.fillStyle='#286bd1';g.beginPath();g.arc(player.x,player.y,15,0,Math.PI*2);g.fill();g.lineWidth=3;g.strokeStyle='white';g.stroke();g.fillStyle='#ffd5b4';g.beginPath();g.arc(player.x,player.y-4,8,0,Math.PI*2);g.fill();
+ for(let i=0;i<carry;i++){g.fillStyle='#f6c735';g.fillRect(player.x-13+i*9,player.y-30,8,12)}
+ g.fillStyle='#2229';g.fillRect(15,15,290,58);g.textAlign='left';g.fillStyle='white';g.font='bold 14px system-ui';g.fillText('MISSION: Build your noodle empire',27,39);g.font='12px system-ui';g.fillText('Collect • Deliver • Earn • Upgrade',27,59);
+ let hint='';if(dist(pad.x,pad.y)<58)hint='E: DELIVER';else if(dist(rival.x+75,rival.y+75)<115)hint='E: STEAL';else if(packets.some(p=>dist(p.x,p.y)<40))hint='E: PICK UP';
+ if(hint){g.fillStyle='#202432dd';g.fillRect(player.x-52,player.y-58,104,24);g.fillStyle='#ffe17a';g.textAlign='center';g.font='bold 13px system-ui';g.fillText(hint,player.x,player.y-42)}
+}
+let last=0;function frame(t){tick++;move();if(tick%140===0&&packets.length<13)spawn();if(tick%750===0)rivalStock=Math.min(5,rivalStock+1);if(tick%60===0&&stored>0){cash+=stored*(.35+income*.25)*(1+rebirth*.5);ui()}draw();requestAnimationFrame(frame)}
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='e'&&!e.repeat)interact()});
+addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touch[k]=true},off=e=>{e.preventDefault();touch[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))});
+$('collect').onclick=()=>say(cash>0?'You have ₹'+Math.floor(cash)+' available to spend.':'Stock your shop with noodles to start earning!');
+$('carryBuy').onclick=()=>{if(cash>=carryCost){cash-=carryCost;capacity++;carryCost=Math.floor(carryCost*1.65);say('Carry capacity upgraded to '+capacity+'.');ui()}};
+$('incomeBuy').onclick=()=>{if(cash>=incomeCost){cash-=incomeCost;income++;incomeCost=Math.floor(incomeCost*1.8);say('Income upgraded! Your shop earns faster.');ui()}};
+$('speedBuy').onclick=()=>{if(cash>=speedCost){cash-=speedCost;speed++;player.v+=.35;speedCost=Math.floor(speedCost*1.7);say('Speed upgraded!');ui()}};
+$('rebirthBtn').onclick=()=>{const need=1500*Math.pow(2,rebirth);if(cash>=need){cash=0;stored=0;carry=0;capacity=3;income=0;speed=0;player.v=2.7;carryCost=80;incomeCost=120;speedCost=100;rebirth++;say('REBIRTH! Fresh start with a permanent income bonus!');ui()}};
+ui();requestAnimationFrame(frame);
+})();
+</script></body></html>
